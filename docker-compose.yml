@@ -92,12 +92,77 @@ services:
     networks:
       - jupyter-network
 
+  mysql:
+    image: mysql:8.0
+    container_name: mysql-db
+    # MySQL будет доступен по этому паролю. 
+    # В идеале лучше использовать .env файл.
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: dataeng_mysql
+      MYSQL_USER: jupyter
+      MYSQL_PASSWORD: jupyter_password
+    ports:
+      - "3333:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - jupyter-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+  
+  mongo:
+    image: mongo
+    restart: always
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: example
+    networks:
+      - jupyter-network
+  
+  mongo-express:
+    image: mongo-express
+    restart: always
+    ports:
+      - 8082:8081
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://root:example@mongo:27017/
+      ME_CONFIG_BASICAUTH_ENABLED: true
+      ME_CONFIG_BASICAUTH_USERNAME: mongoexpressuser
+      ME_CONFIG_BASICAUTH_PASSWORD: mongoexpresspass
+    networks:
+      - jupyter-network
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:latest
+    container_name: clickhouse
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+    environment:
+      - CLICKHOUSE_USER=admin
+      - CLICKHOUSE_PASSWORD=password
+      - CLICKHOUSE_DB=dataeng_db
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    networks:
+      - jupyter-network
+
 # Named volumes for data persistence
 volumes:
   jupyter-config:
     name: jupyter-de-config
   postgres-data:
     name: jupyter-postgres-data
+  mysql-data:
+    name: jupyter-mysql-data
+  
 
 # Networks
 networks:
